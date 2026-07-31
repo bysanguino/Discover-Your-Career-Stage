@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Discover Your Career Stage</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
+
+  :root{
+    --black:#0a0a0a;
+    --off-white:#f4f2ec;
+    --white-60: rgba(244,242,236,0.6);
+    --white-40: rgba(244,242,236,0.4);
+    --white-18: rgba(244,242,236,0.18);
+    --white-10: rgba(244,242,236,0.1);
+    --line: rgba(244,242,236,0.22);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+
+  html,body{
+    height:100%;
+    background:var(--black);
+    color:var(--off-white);
+    font-family:'Lora', Georgia, serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+
+  #app{
+    position:relative;
+    width:100%;
+    height:100vh;
+    height:100dvh;
+    overflow:hidden;
+  }
+
+  /* ---------- Progress ---------- */
+  .progress-wrap{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:50;
+    padding:28px clamp(20px,5vw,64px) 0;
+    display:flex;
+    align-items:center;
+    gap:20px;
+    opacity:0;
+    transition:opacity .6s ease;
+    pointer-events:none;
+  }
+  .progress-wrap.show{ opacity:1; }
+
+  .progress-track{
+    flex:1;
+    height:1px;
+    background:var(--white-18);
+    position:relative;
+  }
+  .progress-fill{
+    position:absolute;
+    top:0; left:0; bottom:0;
+    width:0%;
+    background:var(--off-white);
+    transition:width .7s cubic-bezier(.65,0,.35,1);
+  }
+  .progress-count{
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--white-60);
+    white-space:nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .progress-count b{ color:var(--off-white); font-weight:500; }
+
+  /* ---------- Screens ---------- */
+  .screen{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity .7s ease;
+  }
+  .screen.active{
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+  }
+  .screen.leaving{
+    opacity:0;
+  }
+
+  /* ---------- Intro ---------- */
+  #screen-intro .inner{
+    max-width:640px;
+    padding:0 32px;
+    text-align:center;
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:0.32em;
+    text-transform:uppercase;
+    color:var(--white-40);
+    margin-bottom:28px;
+  }
+  #screen-intro h1{
+    font-size:clamp(38px,7vw,68px);
+    font-weight:400;
+    line-height:1.08;
+    letter-spacing:-0.01em;
+  }
+  #screen-intro h1 em{
+    font-style:italic;
+    font-weight:400;
+  }
+  #screen-intro .sub{
+    margin-top:26px;
+    font-size:16px;
+    line-height:1.7;
+    color:var(--white-60);
+    font-weight:400;
+    max-width:460px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+  .start-btn{
+    margin-top:48px;
+    background:none;
+    border:1px solid var(--white-40);
+    color:var(--off-white);
+    font-family:'Lora',serif;
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    padding:16px 42px;
+    cursor:pointer;
+    transition:background .35s ease, color .35s ease, border-color .35s ease;
+  }
+  .start-btn:hover{
+    background:var(--off-white);
+    color:var(--black);
+    border-color:var(--off-white);
+  }
+  .meta-line{
+    margin-top:40px;
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--white-40);
+    text-transform:uppercase;
+  }
+
+  /* ---------- Question screens ---------- */
+  .q-inner{
+    max-width:620px;
+    width:100%;
+    padding:0 32px;
+  }
+  .q-number{
+    font-size:13px;
+    font-style:italic;
+    color:var(--white-40);
+    margin-bottom:18px;
+    display:block;
+  }
+  .q-title{
+    font-size:clamp(26px,4.4vw,38px);
+    font-weight:400;
+    line-height:1.28;
+    letter-spacing:-0.01em;
+    margin-bottom:48px;
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+  }
+  .option{
+    text-align:left;
+    background:none;
+    border:none;
+    border-top:1px solid var(--line);
+    color:var(--off-white);
+    font-family:'Lora',serif;
+    font-size:17px;
+    font-weight:400;
+    padding:20px 4px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    transition:padding-left .35s ease, color .35s ease, opacity .3s ease;
+    position:relative;
+  }
+  .options .option:last-child{
+    border-bottom:1px solid var(--line);
+  }
+  .option .arrow{
+    font-style:italic;
+    color:var(--white-40);
+    opacity:0;
+    transform:translateX(-6px);
+    transition:opacity .3s ease, transform .3s ease;
+    font-size:15px;
+  }
+  .option:hover{
+    padding-left:14px;
+    color:var(--off-white);
+  }
+  .option:hover .arrow{
+    opacity:1;
+    transform:translateX(0);
+  }
+  .option.selected{
+    color:var(--white-60);
+  }
+  .option.dim{
+    opacity:0.28;
+  }
+
+  /* ---------- Loading ---------- */
+  #screen-loading .inner{
+    text-align:center;
+  }
+  .loading-text{
+    font-size:15px;
+    font-style:italic;
+    letter-spacing:0.03em;
+    color:var(--white-60);
+    margin-bottom:22px;
+  }
+  .dots{
+    display:flex;
+    gap:9px;
+    justify-content:center;
+  }
+  .dots span{
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:var(--off-white);
+    opacity:0.25;
+    animation:dot-pulse 1.1s ease-in-out infinite;
+  }
+  .dots span:nth-child(2){ animation-delay:.15s; }
+  .dots span:nth-child(3){ animation-delay:.3s; }
+  @keyframes dot-pulse{
+    0%,80%,100%{ opacity:0.25; transform:scale(1); }
+    40%{ opacity:1; transform:scale(1.3); }
+  }
+
+  /* ---------- Results ---------- */
+  #screen-result{
+    align-items:flex-start;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  #screen-result .inner{
+    max-width:760px;
+    width:100%;
+    margin:0 auto;
+    padding:120px 32px 100px;
+  }
+  .result-eyebrow{
+    font-size:11px;
+    letter-spacing:0.32em;
+    text-transform:uppercase;
+    color:var(--white-40);
+    margin-bottom:18px;
+  }
+  .result-stage{
+    font-size:clamp(42px,8vw,84px);
+    font-weight:400;
+    font-style:italic;
+    line-height:1;
+    letter-spacing:-0.01em;
+    margin-bottom:30px;
+  }
+  .result-who{
+    font-size:17px;
+    line-height:1.8;
+    color:var(--white-60);
+    max-width:600px;
+    margin-bottom:56px;
+  }
+
+  .divider{
+    border:none;
+    border-top:1px solid var(--line);
+    margin:0 0 40px;
+  }
+
+  .result-section-label{
+    font-size:11px;
+    letter-spacing:0.24em;
+    text-transform:uppercase;
+    color:var(--white-40);
+    margin-bottom:22px;
+  }
+
+  .characteristics{
+    list-style:none;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px 40px;
+    margin-bottom:56px;
+  }
+  .characteristics li{
+    font-size:15px;
+    line-height:1.6;
+    color:var(--off-white);
+    padding-left:18px;
+    position:relative;
+  }
+  .characteristics li::before{
+    content:"—";
+    position:absolute;
+    left:0;
+    color:var(--white-40);
+  }
+
+  .challenge-block{
+    margin-bottom:56px;
+  }
+  .challenge-block .result-section-label{ margin-bottom:14px; }
+  .challenge-text{
+    font-size:20px;
+    font-style:italic;
+    line-height:1.5;
+    color:var(--off-white);
+    max-width:560px;
+  }
+
+  .priority-title{
+    font-size:clamp(24px,3.6vw,32px);
+    font-weight:400;
+    line-height:1.3;
+    margin-bottom:20px;
+  }
+  .priority-text{
+    font-size:16px;
+    line-height:1.8;
+    color:var(--white-60);
+    max-width:600px;
+    margin-bottom:40px;
+  }
+
+  .tips{
+    list-style:none;
+    counter-reset:tip;
+    margin-bottom:64px;
+  }
+  .tips li{
+    counter-increment:tip;
+    font-size:16px;
+    line-height:1.7;
+    padding:22px 0;
+    border-top:1px solid var(--line);
+    display:grid;
+    grid-template-columns:32px 1fr;
+    gap:20px;
+    color:var(--off-white);
+  }
+  .tips li:last-child{ border-bottom:1px solid var(--line); }
+  .tips li::before{
+    content: counter(tip, decimal-leading-zero);
+    font-style:italic;
+    color:var(--white-40);
+    font-size:14px;
+    padding-top:2px;
+  }
+
+  .restart-btn{
+    background:none;
+    border:1px solid var(--white-40);
+    color:var(--off-white);
+    font-family:'Lora',serif;
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    padding:16px 42px;
+    cursor:pointer;
+    transition:background .35s ease, color .35s ease, border-color .35s ease;
+  }
+  .restart-btn:hover{
+    background:var(--off-white);
+    color:var(--black);
+    border-color:var(--off-white);
+  }
+
+  .result-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:18px;
+  }
+
+  .learn-more-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    background:var(--off-white);
+    border:1px solid var(--off-white);
+    color:var(--black);
+    font-family:'Lora',serif;
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    padding:16px 42px;
+    cursor:pointer;
+    text-decoration:none;
+    transition:background .35s ease, color .35s ease, opacity .35s ease;
+  }
+  .learn-more-btn:hover{
+    background:transparent;
+    color:var(--off-white);
+  }
+  .learn-more-btn .arrow{
+    font-style:italic;
+    transition:transform .3s ease;
+  }
+  .learn-more-btn:hover .arrow{
+    transform:translateX(4px);
+  }
+
+  @media (max-width:480px){
+    .result-actions{ flex-direction:column; }
+    .restart-btn, .learn-more-btn{ width:100%; justify-content:center; text-align:center; }
+  }
+
+  /* ---------- Motion respect ---------- */
+  @media (prefers-reduced-motion: reduce){
+    *{ transition-duration:0.01ms !important; animation-duration:0.01ms !important; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:640px){
+    .characteristics{ grid-template-columns:1fr; }
+    .q-title{ margin-bottom:36px; }
+    .option{ font-size:16px; padding:18px 2px; }
+    #screen-result .inner{ padding:110px 22px 80px; }
+  }
+
+  ::selection{ background:var(--off-white); color:var(--black); }
+
+  /* scrollbar minimal */
+  #screen-result::-webkit-scrollbar{ width:4px; }
+  #screen-result::-webkit-scrollbar-thumb{ background:var(--white-18); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-count" id="progressCount">01 <span style="opacity:.5">/</span> 05</div>
+  </div>
+
+  <!-- INTRO -->
+  <section class="screen active" id="screen-intro">
+    <div class="inner">
+      <div class="eyebrow">A Short Diagnostic</div>
+      <h1>Discover Your <em>Career Stage</em></h1>
+      <p class="sub">Seven questions. No right answers — only where you stand today, and what your career needs from you next.</p>
+      <button class="start-btn" id="startBtn">Begin</button>
+      <div class="meta-line">Takes under a minute</div>
+    </div>
+  </section>
+
+  <!-- QUESTIONS render here -->
+  <div id="questions-mount"></div>
+
+  <!-- LOADING -->
+  <section class="screen" id="screen-loading">
+    <div class="inner">
+      <div class="loading-text">Finding your perfect fit</div>
+      <div class="dots"><span></span><span></span><span></span></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="screen-result">
+    <div class="inner" id="resultInner"></div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+
+  const STAGES = {
+    prospective: {
+      name: "Prospective Model",
+      who: "You're at the beginning of your modeling journey. You have the interest and potential, but you haven't yet built the professional foundation that agencies and clients expect.",
+      characteristics: [
+        "Interested in pursuing modeling professionally",
+        "Doesn't have professional digitals yet",
+        "Mostly has casual photos or selfies",
+        "Unsure where to begin",
+        "Looking for guidance",
+        "Building confidence in front of the camera"
+      ],
+      challenge: "Making a strong first impression.",
+      priorityTitle: "Build a foundation before chasing opportunities.",
+      priorityText: "Many aspiring models spend months trying to get signed before they have the basic materials agencies need. Focus first on creating clean, professional digitals and understanding what the industry looks for.",
+      tips: [
+        "Invest in professional digitals before paying for multiple creative shoots.",
+        "Learn your angles, posture, and natural expressions in a mirror — not just through selfies.",
+        "Research agencies and study the portfolios of models they represent.",
+        "Keep your portfolio simple. Quality matters far more than quantity.",
+        "Practice walking, posture, and facial awareness every week."
+      ]
+    },
+    newface: {
+      name: "New Face",
+      who: "You've taken your first professional steps. You have digitals and the motivation to grow, but you're still discovering how to express yourself confidently in front of the camera.",
+      characteristics: [
+        "Has professional digitals",
+        "Limited portfolio",
+        "Posing still feels unnatural sometimes",
+        "Learning facial expressions",
+        "Wants more confidence",
+        "Beginning to understand their strengths"
+      ],
+      challenge: "Showing personality instead of simply posing.",
+      priorityTitle: "Develop confidence, not just poses.",
+      priorityText: "At this stage, your biggest advantage isn't knowing 100 poses — it's becoming comfortable enough that your personality comes through naturally.",
+      tips: [
+        "Practice transitioning smoothly between poses instead of freezing.",
+        "Focus on emotion first and body position second.",
+        "Watch yourself on video, not just in photos.",
+        "Work with photographers who give direction and constructive feedback.",
+        "Create consistency in your expressions rather than trying to look different in every frame."
+      ]
+    },
+    developing: {
+      name: "Developing",
+      who: "You're building momentum. You already understand the basics and are beginning to create a portfolio with purpose. Now you're focused on versatility and consistency.",
+      characteristics: [
+        "Has a growing portfolio",
+        "Comfortable in front of the camera",
+        "Interested in agency representation",
+        "Has completed several test shoots",
+        "Understands posing and movement",
+        "Ready for more challenging concepts"
+      ],
+      challenge: "Showing enough range to stand out.",
+      priorityTitle: "Show versatility without losing authenticity.",
+      priorityText: "You already understand the basics. The next step is proving that you can adapt to different creative directions while still feeling like yourself.",
+      tips: [
+        "Build separate looks for beauty, commercial, editorial, and lifestyle.",
+        "Learn how subtle changes in expression completely change an image.",
+        "Study magazine editorials to understand storytelling.",
+        "Stop collecting random photos; build intentional portfolio sets.",
+        "Practice moving continuously instead of thinking in individual poses."
+      ]
+    },
+    positioned: {
+      name: "Positioned",
+      who: "You've built a solid foundation. You're no longer trying to prove you can model — you want a portfolio that reflects the level of opportunities you're pursuing.",
+      characteristics: [
+        "Strong portfolio",
+        "Clear career goals",
+        "Understands branding",
+        "Comfortable working with photographers",
+        "Looking for agency or commercial opportunities",
+        "Consistent performance in front of the camera"
+      ],
+      challenge: "Creating memorable images.",
+      priorityTitle: "Create memorable work.",
+      priorityText: "You already have a solid portfolio. Now every new image should strengthen your personal brand rather than simply add another photo.",
+      tips: [
+        "Replace your weakest images instead of expanding your portfolio endlessly.",
+        "Build a recognizable visual identity.",
+        "Collaborate with stylists, makeup artists, and creatives who elevate your work.",
+        "Develop a signature strength — whether it's movement, beauty, fashion, or expression.",
+        "Ask yourself, \"Would someone remember this image tomorrow?\""
+      ]
+    },
+    standsout: {
+      name: "Stands Out",
+      who: "You already have the technical foundation. What sets you apart now is your ability to communicate emotion, tell stories, and create recognizable imagery.",
+      characteristics: [
+        "Editorial-quality portfolio",
+        "Strong posing ability",
+        "Confident expression",
+        "Clear personal aesthetic",
+        "Understands fashion storytelling",
+        "Wants distinctive images"
+      ],
+      challenge: "Building a recognizable visual identity.",
+      priorityTitle: "Become recognizable.",
+      priorityText: "At this level, technical quality is expected. What makes someone stand out is a clear artistic identity and emotional range.",
+      tips: [
+        "Tell stories instead of showcasing outfits.",
+        "Develop consistency across your portfolio.",
+        "Learn to communicate mood with minimal movement.",
+        "Experiment with subtle expressions instead of exaggerated ones.",
+        "Curate your portfolio ruthlessly. Every image should earn its place."
+      ]
+    },
+    highdemand: {
+      name: "High Demand",
+      who: "You're operating at a professional level. Every new shoot isn't about adding more images — it's about strengthening your personal brand and staying relevant in a competitive industry.",
+      characteristics: [
+        "Agency represented",
+        "Professional portfolio",
+        "Books consistent work",
+        "Strong personal brand",
+        "Comfortable on set",
+        "Understands creative direction",
+        "Works collaboratively with teams",
+        "Looking for campaign-level imagery"
+      ],
+      challenge: "Maintaining growth while evolving creatively.",
+      priorityTitle: "Strengthen your brand, not just your portfolio.",
+      priorityText: "You're already working at a professional level. The goal now is to create images that reinforce your positioning and open higher-value opportunities.",
+      tips: [
+        "Treat every shoot as a branding opportunity.",
+        "Prioritize quality collaborations over quantity.",
+        "Refresh your portfolio regularly by replacing older work.",
+        "Build relationships with photographers, stylists, casting directors, and agencies.",
+        "Invest in conceptual editorials that showcase your unique perspective."
+      ]
+    }
+  };
+
+  const STAGE_ORDER = ["prospective","newface","developing","positioned","standsout","highdemand"];
+
+  const QUESTIONS = [
+    {
+      title: "What's your relationship with agency representation?",
+      options: [
+        { text:"I haven't approached an agency yet", stage:"prospective" },
+        { text:"Not signed yet — I'm researching and submitting", stage:"newface" },
+        { text:"Recently signed, or actively testing with an agency", stage:"developing" },
+        { text:"Signed, but bookings are inconsistent — mostly test shoots", stage:"positioned" },
+        { text:"Signed, and starting to get occasional paid bookings", stage:"standsout" },
+        { text:"Signed, and consistently booked for professional work", stage:"highdemand" }
+      ]
+    },
+    {
+      title: "What does your portfolio actually contain right now?",
+      options: [
+        { text:"Casual photos or selfies — no professional images", stage:"prospective" },
+        { text:"A handful of professional digitals", stage:"newface" },
+        { text:"Several test shoots, still building variety", stage:"developing" },
+        { text:"A strong, versatile portfolio across a few categories", stage:"positioned" },
+        { text:"An editorial-quality portfolio with a distinctive style", stage:"standsout" },
+        { text:"A campaign-level, agency-ready portfolio", stage:"highdemand" }
+      ]
+    },
+    {
+      title: "What kind of work are you actually booking?",
+      options: [
+        { text:"None yet", stage:"prospective" },
+        { text:"Self-practice — I haven't worked with a photographer professionally", stage:"newface" },
+        { text:"Collaborative test shoots (TFP) with photographers", stage:"developing" },
+        { text:"A mix of paid shoots and tests", stage:"positioned" },
+        { text:"Editorial features or recognized publications", stage:"standsout" },
+        { text:"Campaigns and consistent commercial contracts", stage:"highdemand" }
+      ]
+    },
+    {
+      title: "How do photographers and casting directors respond to you?",
+      options: [
+        { text:"I haven't worked with any yet", stage:"prospective" },
+        { text:"They give me a lot of direction — I'm still learning to take it", stage:"newface" },
+        { text:"I take direction well and adapt fairly easily", stage:"developing" },
+        { text:"Photographers seek me out for specific concepts", stage:"positioned" },
+        { text:"I'm known for a distinct look or energy", stage:"standsout" },
+        { text:"Creative teams build concepts around me", stage:"highdemand" }
+      ]
+    },
+    {
+      title: "How would you describe your personal brand today?",
+      options: [
+        { text:"I don't know what makes me distinct yet", stage:"prospective" },
+        { text:"I'm still discovering my strengths", stage:"newface" },
+        { text:"I understand my strengths, but haven't defined a brand", stage:"developing" },
+        { text:"I have a clear sense of my brand and career goals", stage:"positioned" },
+        { text:"I have a recognizable aesthetic people associate with me", stage:"standsout" },
+        { text:"My brand actively shapes the work I'm offered", stage:"highdemand" }
+      ]
+    },
+    {
+      title: "In front of the camera, you feel…",
+      options: [
+        { text:"Nervous — still building confidence", stage:"prospective" },
+        { text:"A little unnatural, still learning my expressions", stage:"newface" },
+        { text:"Comfortable, but still discovering my range", stage:"developing" },
+        { text:"At ease, and focused on my branding", stage:"positioned" },
+        { text:"Confident, able to communicate emotion", stage:"standsout" },
+        { text:"Completely at home, collaborating with the team", stage:"highdemand" }
+      ]
+    },
+    {
+      title: "Right now, your biggest challenge is…",
+      options: [
+        { text:"Making a strong first impression", stage:"prospective" },
+        { text:"Showing personality instead of simply posing", stage:"newface" },
+        { text:"Showing enough range to stand out", stage:"developing" },
+        { text:"Creating memorable images", stage:"positioned" },
+        { text:"Building a recognizable visual identity", stage:"standsout" },
+        { text:"Maintaining growth while evolving creatively", stage:"highdemand" }
+      ]
+    }
+  ];
+
+  const answers = [];
+  let current = -1; // -1 = intro
+
+  const mount = document.getElementById('questions-mount');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressFill = document.getElementById('progressFill');
+  const progressCount = document.getElementById('progressCount');
+
+  // Build question screens
+  QUESTIONS.forEach((q, qi) => {
+    const section = document.createElement('section');
+    section.className = 'screen';
+    section.id = 'screen-q' + qi;
+
+    const inner = document.createElement('div');
+    inner.className = 'q-inner';
+
+    const num = document.createElement('span');
+    num.className = 'q-number';
+    num.textContent = String(qi+1).padStart(2,'0') + ' — ' + pad2(QUESTIONS.length);
+    inner.appendChild(num);
+
+    const title = document.createElement('h2');
+    title.className = 'q-title';
+    title.textContent = q.title;
+    inner.appendChild(title);
+
+    const opts = document.createElement('div');
+    opts.className = 'options';
+
+    q.options.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.innerHTML = '<span>'+opt.text+'</span><span class="arrow">&rarr;</span>';
+      btn.addEventListener('click', () => selectAnswer(qi, opt.stage, btn, opts));
+      opts.appendChild(btn);
+    });
+
+    inner.appendChild(opts);
+    section.appendChild(inner);
+    mount.appendChild(section);
+  });
+
+  function pad2(n){ return String(n).padStart(2,'0'); }
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    if(el) requestAnimationFrame(()=> el.classList.add('active'));
+  }
+
+  function updateProgress(qi){
+    progressWrap.classList.add('show');
+    const pct = ((qi+1) / QUESTIONS.length) * 100;
+    progressFill.style.width = pct + '%';
+    progressCount.innerHTML = pad2(qi+1) + ' <span style="opacity:.5">/</span> ' + pad2(QUESTIONS.length);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    current = 0;
+    updateProgress(0);
+    showScreen('screen-q0');
+  });
+
+  function selectAnswer(qi, stage, btn, optsContainer){
+    // lock further clicks on this screen
+    const allBtns = optsContainer.querySelectorAll('.option');
+    allBtns.forEach(b => { b.disabled = true; if(b !== btn) b.classList.add('dim'); });
+    btn.classList.add('selected');
+
+    answers.push(stage);
+
+    setTimeout(() => {
+      if(qi + 1 < QUESTIONS.length){
+        current = qi + 1;
+        updateProgress(current);
+        showScreen('screen-q' + current);
+      } else {
+        finishQuiz();
+      }
+    }, 480);
+  }
+
+  function finishQuiz(){
+    progressWrap.classList.remove('show');
+    showScreen('screen-loading');
+    setTimeout(() => {
+      renderResult(computeStage());
+      showScreen('screen-result');
+    }, 1500);
+  }
+
+  function computeStage(){
+    const counts = {};
+    STAGE_ORDER.forEach(s => counts[s] = 0);
+    answers.forEach(s => counts[s]++);
+
+    let best = STAGE_ORDER[0];
+    let bestCount = -1;
+    STAGE_ORDER.forEach(s => {
+      if(counts[s] > bestCount){
+        bestCount = counts[s];
+        best = s;
+      } else if(counts[s] === bestCount){
+        // tie-break: prefer the later (more advanced) stage among tied — reflects growth trend
+        best = s;
+      }
+    });
+    return best;
+  }
+
+  function renderResult(stageKey){
+    const s = STAGES[stageKey];
+    const el = document.getElementById('resultInner');
+    el.innerHTML = `
+      <div class="result-eyebrow">Your Career Stage</div>
+      <div class="result-stage">${s.name}</div>
+      <p class="result-who">${s.who}</p>
+
+      <hr class="divider">
+
+      <div class="result-section-label">Characteristics</div>
+      <ul class="characteristics">
+        ${s.characteristics.map(c => `<li>${c}</li>`).join('')}
+      </ul>
+
+      <div class="challenge-block">
+        <div class="result-section-label">Biggest Challenge</div>
+        <p class="challenge-text">${s.challenge}</p>
+      </div>
+
+      <hr class="divider">
+
+      <div class="result-section-label">Your Priority</div>
+      <h3 class="priority-title">${s.priorityTitle}</h3>
+      <p class="priority-text">${s.priorityText}</p>
+
+      <div class="result-section-label">Personalized Tips</div>
+      <ul class="tips">
+        ${s.tips.map(t => `<li>${t}</li>`).join('')}
+      </ul>
+
+      <div class="result-actions">
+        <a class="learn-more-btn" href="https://www.bysanguino.com/modeling-success" target="_blank" rel="noopener noreferrer">
+          <span>Learn more...</span><span class="arrow">&rarr;</span>
+        </a>
+        <button class="restart-btn" id="restartBtn">Take It Again</button>
+      </div>
+    `;
+    document.getElementById('restartBtn').addEventListener('click', resetQuiz);
+    el.parentElement.scrollTop = 0;
+  }
+
+  function resetQuiz(){
+    answers.length = 0;
+    current = -1;
+    document.querySelectorAll('#questions-mount .option').forEach(b => {
+      b.disabled = false;
+      b.classList.remove('selected','dim');
+    });
+    progressWrap.classList.remove('show');
+    progressFill.style.width = '0%';
+    showScreen('screen-intro');
+  }
+
+})();
+</script>
+
+</body>
+</html>
